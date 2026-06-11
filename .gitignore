@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+
+uploads/
+results/
+
+.venv/
+venv/
+
+.idea/
+.vscode/
