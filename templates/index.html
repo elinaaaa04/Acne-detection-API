@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+
+<meta charset="UTF-8">
+
+<title>Степень тяжести акне</title>
+
+<style>
+
+body{
+    font-family: Arial, sans-serif;
+    background:#f5e9d7;
+    max-width:900px;
+    margin:auto;
+    padding:40px;
+}
+
+.container{
+    background:white;
+    padding:30px;
+    border-radius:15px;
+    box-shadow:0 0 20px rgba(0,0,0,0.1);
+}
+
+h1{
+    text-align:center;
+}
+
+.subtitle{
+    text-align:center;
+    color:#666;
+    margin-bottom:30px;
+}
+
+input[type=file]{
+    margin-bottom:20px;
+}
+
+.main-button{
+    width:100%;
+    padding:20px;
+    font-size:22px;
+    font-weight:bold;
+    border:none;
+    border-radius:12px;
+    cursor:pointer;
+    background:#d8b07a;
+    color:white;
+}
+
+.main-button:hover{
+    opacity:0.9;
+}
+
+.result-box{
+    margin-top:30px;
+    padding:20px;
+    border-radius:12px;
+    background:#fff8ef;
+}
+
+.result-box p{
+    font-size:18px;
+}
+
+img{
+    max-width:100%;
+    border-radius:10px;
+    margin-top:20px;
+}
+
+.severity-info{
+    margin-top:25px;
+    padding:15px;
+    background:#f8f1e8;
+    border-radius:10px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Степень тяжести акне</h1>
+
+<p class="subtitle">
+Загрузите фотографию лица для оценки тяжести акне
+</p>
+
+<p style="font-size:14px; color:#666;">
+    *Старайтесь поместить в кадр только лицо с областями акне
+</p>
+
+<!-- Выбор изображения -->
+
+<input
+    type="file"
+    id="image"
+/>
+
+<br>
+
+<!-- Большая кнопка -->
+
+<button
+    class="main-button"
+    onclick="uploadImage()"
+>
+Узнать примерную стоимость и время лечения по фото!
+</button>
+
+<!-- Расшифровка степеней -->
+
+<div class="severity-info">
+
+<h3>Расшифровка степеней акне</h3>
+
+<p><b>0</b> — почти нет акне</p>
+
+<p><b>1</b> — умеренное акне</p>
+
+<p><b>2</b> — средняя тяжесть акне</p>
+
+<p><b>3</b> — высокая тяжесть акне</p>
+
+</div>
+
+<!-- Сюда будет выводиться результат -->
+
+<div id="result"></div>
+
+</div>
+
+<script>
+
+async function uploadImage(){
+
+    let file =
+        document.getElementById(
+            "image"
+        ).files[0];
+
+    if(!file){
+
+        alert(
+            "Сначала выберите фотографию"
+        );
+
+        return;
+    }
+
+    let formData =
+        new FormData();
+
+    formData.append(
+        "file",
+        file
+    );
+
+    document.getElementById(
+        "result"
+    ).innerHTML =
+    "<h2>Выполняется анализ...</h2>";
+
+    let response =
+        await fetch(
+            "/predict",
+            {
+                method:"POST",
+                body:formData
+            }
+        );
+
+    let data =
+        await response.json();
+
+    let severityText = "";
+
+    if(data.severity_id == 0)
+        severityText =
+            "Почти нет акне";
+
+    if(data.severity_id == 1)
+        severityText =
+            "Умеренное акне";
+
+    if(data.severity_id == 2)
+        severityText =
+            "Средняя тяжесть акне";
+
+    if(data.severity_id == 3)
+        severityText =
+            "Высокая тяжесть акне";
+
+    document.getElementById(
+        "result"
+    ).innerHTML =
+
+    `
+    <div class="result-box">
+
+        <h2>Результат анализа</h2>
+
+        <p>
+        <b>Степень акне:</b>
+        ${data.severity_id}
+        (${severityText})
+        </p>
+
+        <p>
+        <b>Уверенность модели:</b>
+        ${data.confidence}
+        </p>
+
+        <p>
+        <b>Примерное лечение:</b>
+        ${data.estimated_treatment_months}
+        месяца
+        </p>
+
+        <p>
+        <b>Примерная стоимость:</b>
+        ${data.estimated_cost}
+        </p>
+
+        <h3>Grad-CAM визуализация</h3>
+
+        <img
+            src="${data.gradcam_image}"
+        >
+
+    </div>
+    `;
+}
+
+</script>
+
+</body>
+
+</html>
